@@ -4,6 +4,7 @@
  */
 
 #include <aws/core/client/AWSClient.h>
+#include "../QDMIStudyTrace.h"
 #include <aws/core/client/AsyncOperationState.h>
 #include <aws/core/AmazonWebServiceRequest.h>
 #include <aws/core/auth/AWSAuthSigner.h>
@@ -292,6 +293,7 @@ HttpResponseOutcome AWSClient::AttemptExhaustively(const Aws::Http::URI& uri,
     const char* signerRegionOverride,
     const char* signerServiceNameOverride) const
 {
+    QDMIStudyTrace::Span trace("Aws::Client::AWSClient::AttemptExhaustively");
     if (!Aws::Utils::IsValidHost(uri.GetHost()))
     {
         return HttpResponseOutcome(AWSError<CoreErrors>(CoreErrors::VALIDATION, "", "Invalid DNS Label found in URI host", false/*retryable*/));
@@ -476,6 +478,7 @@ HttpResponseOutcome AWSClient::AttemptExhaustively(const Aws::Http::URI& uri,
     const char* signerRegionOverride,
     const char* signerServiceNameOverride) const
 {
+    QDMIStudyTrace::Span trace("Aws::Client::AWSClient::AttemptExhaustively");
     if (!Aws::Utils::IsValidHost(uri.GetHost()))
     {
         return HttpResponseOutcome(AWSError<CoreErrors>(CoreErrors::VALIDATION, "", "Invalid DNS Label found in URI host", false/*retryable*/));
@@ -618,6 +621,7 @@ HttpResponseOutcome AWSClient::AttemptExhaustively(const Aws::Http::URI& uri,
 HttpResponseOutcome AWSClient::AttemptOneRequest(const std::shared_ptr<Aws::Http::HttpRequest>& httpRequest, const Aws::AmazonWebServiceRequest& request,
     const char* signerName, const char* signerRegionOverride, const char* signerServiceNameOverride) const
 {
+    QDMIStudyTrace::Span trace("Aws::Client::AWSClient::AttemptOneRequest");
     TracingUtils::MakeCallWithTiming(
         [&]() -> void {
             BuildHttpRequest(request, httpRequest);
@@ -640,6 +644,7 @@ HttpResponseOutcome AWSClient::AttemptOneRequest(const std::shared_ptr<Aws::Http
 
     auto signer = GetSignerByName(signerName);
     auto signedRequest = TracingUtils::MakeCallWithTiming<bool>([&]() -> bool {
+            QDMIStudyTrace::Span signing("Aws::Client::AWSAuthSigner::SignRequest");
             return signer->SignRequest(*httpRequest, signerRegionOverride, signerServiceNameOverride, true);
         },
         TracingUtils::SMITHY_CLIENT_SIGNING_METRIC,
@@ -703,10 +708,12 @@ HttpResponseOutcome AWSClient::AttemptOneRequest(const std::shared_ptr<Aws::Http
 HttpResponseOutcome AWSClient::AttemptOneRequest(const std::shared_ptr<Aws::Http::HttpRequest>& httpRequest,
     const char* signerName, const char* requestName, const char* signerRegionOverride, const char* signerServiceNameOverride) const
 {
+    QDMIStudyTrace::Span trace("Aws::Client::AWSClient::AttemptOneRequest");
     AWS_UNREFERENCED_PARAM(requestName);
 
     auto signer = GetSignerByName(signerName);
     auto signedRequest = ::TracingUtils::MakeCallWithTiming<bool>([&]() -> bool {
+            QDMIStudyTrace::Span signing("Aws::Client::AWSAuthSigner::SignRequest");
             return signer->SignRequest(*httpRequest, signerRegionOverride, signerServiceNameOverride, true);
         },
         TracingUtils::SMITHY_CLIENT_SIGNING_METRIC,
@@ -1323,6 +1330,7 @@ Aws::String Aws::Client::GetAuthorizationHeader(const Aws::Http::HttpRequest& ht
 
 void AWSClient::BuildHttpRequest(const Aws::AmazonWebServiceRequest& request, const std::shared_ptr<Aws::Http::HttpRequest>& httpRequest) const
 {
+    QDMIStudyTrace::Span trace("Aws::Client::AWSClient::BuildHttpRequest");
     //do headers first since the request likely will set content-length as its own header.
     AddHeadersToRequest(httpRequest, request.GetHeaders());
     AddHeadersToRequest(httpRequest, request.GetAdditionalCustomHeaders());

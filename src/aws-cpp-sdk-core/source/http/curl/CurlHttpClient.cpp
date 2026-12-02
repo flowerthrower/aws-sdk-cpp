@@ -5,6 +5,7 @@
 
 #include <aws/core/http/HttpRequest.h>
 #include <aws/core/http/curl/CurlHttpClient.h>
+#include "../../QDMIStudyTrace.h"
 #include <aws/core/http/standard/StandardHttpResponse.h>
 #include <aws/core/monitoring/HttpClientMetrics.h>
 #include <aws/core/utils/DateTime.h>
@@ -642,6 +643,7 @@ std::shared_ptr<HttpResponse> CurlHttpClient::MakeRequest(const std::shared_ptr<
     Aws::Utils::RateLimits::RateLimiterInterface* readLimiter,
     Aws::Utils::RateLimits::RateLimiterInterface* writeLimiter) const
 {
+    QDMIStudyTrace::Span trace("Aws::Http::CurlHttpClient::MakeRequest");
     URI uri = request->GetUri();
     Aws::String url = uri.GetURIString();
     std::shared_ptr<HttpResponse> response = Aws::MakeShared<StandardHttpResponse>(CURL_HTTP_CLIENT_TAG, request);
@@ -863,7 +865,10 @@ std::shared_ptr<HttpResponse> CurlHttpClient::MakeRequest(const std::shared_ptr<
 
         OverrideOptionsOnConnectionHandle(connectionHandle);
         Aws::Utils::DateTime startTransmissionTime = Aws::Utils::DateTime::Now();
+        QDMIStudyTrace::Span transfer("curl_easy_perform");
         CURLcode curlResponseCode = curl_easy_perform(connectionHandle);
+        transfer.value = curlResponseCode;
+        transfer.Finish();
         curl_easy_setopt(connectionHandle, CURLOPT_ERRORBUFFER, nullptr);
         bool shouldContinueRequest = ContinueRequest(*request);
         if (curlResponseCode != CURLE_OK && shouldContinueRequest)
@@ -888,6 +893,7 @@ std::shared_ptr<HttpResponse> CurlHttpClient::MakeRequest(const std::shared_ptr<
             long responseCode;
             curl_easy_getinfo(connectionHandle, CURLINFO_RESPONSE_CODE, &responseCode);
             response->SetResponseCode(static_cast<HttpResponseCode>(responseCode));
+            trace.value = responseCode;
             AWS_LOGSTREAM_DEBUG(CURL_HTTP_CLIENT_TAG, "Returned http response code " << responseCode);
 
             char* contentType = nullptr;
