@@ -29,7 +29,7 @@ inline std::FILE* Stream() noexcept
         std::FILE* output = path && *path ? std::fopen(path, "a") : nullptr;
         if (output) {
             const auto now = Now();
-            std::fprintf(output, "{\"event\":\"aws_sdk_trace_version\",\"build\":\"aws-sdk-cpp/1.11.946 curl timing v1\","
+            std::fprintf(output, "{\"event\":\"aws_sdk_trace_version\",\"build\":\"aws-sdk-cpp/1.11.946 curl timing v2\","
                                  "\"value\":1,\"start_ns\":%lld,\"end_ns\":%lld,\"thread\":%zu}\n",
                          now, now, Thread());
             std::fflush(output);
@@ -38,6 +38,23 @@ inline std::FILE* Stream() noexcept
     }();
     return file;
 }
+
+// Hands buffered records to the operating system so that they survive a killed process.
+inline void Flush() noexcept
+{
+    if (std::FILE* output = Stream()) {
+        std::fflush(output);
+    }
+}
+
+// Declared before the outermost span of a request, flushes after that span's record is written.
+struct FlushOnExit
+{
+    FlushOnExit() noexcept = default;
+    FlushOnExit(const FlushOnExit&) = delete;
+    FlushOnExit& operator=(const FlushOnExit&) = delete;
+    ~FlushOnExit() { Flush(); }
+};
 
 class Span
 {

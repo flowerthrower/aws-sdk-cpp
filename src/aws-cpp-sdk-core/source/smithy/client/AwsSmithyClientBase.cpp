@@ -4,6 +4,7 @@
  */
 
 #include <smithy/client/AwsSmithyClientBase.h>
+#include "../../QDMIStudyTrace.h"
 #include <smithy/client/AwsSmithyClientAsyncRequestContext.h>
 #include <smithy/client/features/RecursionDetection.h>
 #include <smithy/client/features/RequestPayloadCompression.h>
@@ -791,6 +792,7 @@ AwsSmithyClientBase::MakeRequestSync(Aws::AmazonWebServiceRequest const * const 
     });
     pExecutor->WaitUntilStopped();
 
+    QDMIStudyTrace::Flush();
     return outcome;
 }
 

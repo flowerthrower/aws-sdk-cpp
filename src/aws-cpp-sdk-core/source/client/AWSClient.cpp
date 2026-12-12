@@ -293,6 +293,7 @@ HttpResponseOutcome AWSClient::AttemptExhaustively(const Aws::Http::URI& uri,
     const char* signerRegionOverride,
     const char* signerServiceNameOverride) const
 {
+    QDMIStudyTrace::FlushOnExit flushTrace;
     QDMIStudyTrace::Span trace("Aws::Client::AWSClient::AttemptExhaustively");
     if (!Aws::Utils::IsValidHost(uri.GetHost()))
     {
@@ -478,6 +479,7 @@ HttpResponseOutcome AWSClient::AttemptExhaustively(const Aws::Http::URI& uri,
     const char* signerRegionOverride,
     const char* signerServiceNameOverride) const
 {
+    QDMIStudyTrace::FlushOnExit flushTrace;
     QDMIStudyTrace::Span trace("Aws::Client::AWSClient::AttemptExhaustively");
     if (!Aws::Utils::IsValidHost(uri.GetHost()))
     {
