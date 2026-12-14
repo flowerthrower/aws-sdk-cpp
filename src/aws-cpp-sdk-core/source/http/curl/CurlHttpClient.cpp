@@ -869,6 +869,29 @@ std::shared_ptr<HttpResponse> CurlHttpClient::MakeRequest(const std::shared_ptr<
         CURLcode curlResponseCode = curl_easy_perform(connectionHandle);
         transfer.value = curlResponseCode;
         transfer.Finish();
+#if LIBCURL_VERSION_NUM >= 0x073D00
+        if (QDMIStudyTrace::Stream())
+        {
+            const CURLINFO phases[6] = {CURLINFO_NAMELOOKUP_TIME_T, CURLINFO_CONNECT_TIME_T, CURLINFO_APPCONNECT_TIME_T,
+                                        CURLINFO_PRETRANSFER_TIME_T, CURLINFO_STARTTRANSFER_TIME_T, CURLINFO_TOTAL_TIME_T};
+            long long studyMicros[6] = {0, 0, 0, 0, 0, 0};
+            long long studyBytes[4] = {0, 0, 0, 0};
+            curl_off_t studyValue = 0;
+            for (int i = 0; i < 6; ++i)
+            {
+                if (curl_easy_getinfo(connectionHandle, phases[i], &studyValue) == CURLE_OK) { studyMicros[i] = static_cast<long long>(studyValue); }
+            }
+            if (curl_easy_getinfo(connectionHandle, CURLINFO_SIZE_UPLOAD_T, &studyValue) == CURLE_OK) { studyBytes[0] = static_cast<long long>(studyValue); }
+            if (curl_easy_getinfo(connectionHandle, CURLINFO_SIZE_DOWNLOAD_T, &studyValue) == CURLE_OK) { studyBytes[1] = static_cast<long long>(studyValue); }
+            long studyLong = 0;
+            if (curl_easy_getinfo(connectionHandle, CURLINFO_REQUEST_SIZE, &studyLong) == CURLE_OK) { studyBytes[2] = studyLong; }
+            if (curl_easy_getinfo(connectionHandle, CURLINFO_HEADER_SIZE, &studyLong) == CURLE_OK) { studyBytes[3] = studyLong; }
+            long studyConnects = 0;
+            curl_easy_getinfo(connectionHandle, CURLINFO_NUM_CONNECTS, &studyConnects);
+            QDMIStudyTrace::Transfer(studyMicros, studyBytes, studyConnects,
+                                     response->HasHeader(Aws::Http::DATE_HEADER) ? response->GetHeader(Aws::Http::DATE_HEADER).c_str() : nullptr);
+        }
+#endif
         curl_easy_setopt(connectionHandle, CURLOPT_ERRORBUFFER, nullptr);
         bool shouldContinueRequest = ContinueRequest(*request);
         if (curlResponseCode != CURLE_OK && shouldContinueRequest)
